@@ -1,5 +1,4 @@
-# Infrastructure only. The services themselves run from IntelliJ for now.
-# Kafka and game-db will be added when gameService and paymentService are built.
+# Infrastructure only. The services run from IntelliJ for now. Kafka is added with the payment flow.
 services:
   users-db:
     image: postgres:16
@@ -9,9 +8,22 @@ services:
       POSTGRES_USER: users
       POSTGRES_PASSWORD: users
     ports:
-      - "5433:5432"   # 5433 on your machine, so it doesn't clash with a local PostgreSQL on 5432
+      - "5433:5432"
     volumes:
       - users-db-data:/var/lib/postgresql/data
 
+  game-db:
+    image: postgres:16
+    container_name: game-db
+    environment:
+      POSTGRES_DB: games
+      POSTGRES_USER: games
+      POSTGRES_PASSWORD: games
+    ports:
+      - "5434:5432"
+    volumes:
+      - game-db-data:/var/lib/postgresql/data
+
 volumes:
   users-db-data:
+  game-db-data:

@@ -1,20 +1,12 @@
 const messageEl = document.getElementById("message");
-const guestSection = document.getElementById("guest-section");
-const userSection = document.getElementById("user-section");
-const userInfoEl = document.getElementById("user-info");
+
+if (getUser()) {
+  location.href = "games.html";
+}
 
 function showMessage(text, isError) {
   messageEl.textContent = text;
   messageEl.className = isError ? "error" : "ok";
-}
-
-function render() {
-  const user = getUser();
-  guestSection.hidden = user !== null;
-  userSection.hidden = user === null;
-  if (user) {
-    userInfoEl.textContent = "Logged in as " + user.username + " (userId " + user.userId + ")";
-  }
 }
 
 document.getElementById("signup-form").addEventListener("submit", async (event) => {
@@ -41,23 +33,8 @@ document.getElementById("login-form").addEventListener("submit", async (event) =
       password: form.password.value,
     });
     saveUser(user);
-    form.reset();
-    showMessage("", false);
-    render();
+    location.href = "games.html";
   } catch (error) {
     showMessage(error.message, true);
   }
 });
-
-document.getElementById("logout-button").addEventListener("click", async () => {
-  try {
-    await postJson(SERVICES.user + "/logout");
-  } catch (error) {
-    // even if the call fails, the client still forgets the user
-  }
-  clearUser();
-  showMessage("Logged out.", false);
-  render();
-});
-
-render();

@@ -1,0 +1,6 @@
+body { font-family: sans-serif; max-width: 600px; margin: 40px auto; padding: 0 16px; }
+form { display: flex; flex-direction: column; gap: 8px; max-width: 300px; }
+nav { margin-bottom: 24px; }
+li { margin-bottom: 8px; }
+.error { color: red; }
+.ok { color: green; }

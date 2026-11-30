@@ -1,13 +1,9 @@
-// Shared helpers for all pages. Later pages will add the game and payment calls here.
-
 const SERVICES = {
   user: "http://localhost:8081",
-  game: "http://localhost:8082",     // not built yet
-  payment: "http://localhost:8083",  // not built yet
+  game: "http://localhost:8082",
+  payment: "http://localhost:8083",
 };
 
-// The logged-in user is kept in sessionStorage. There are no tokens (see DESIGN.md):
-// later requests just send the userId.
 function saveUser(user) {
   sessionStorage.setItem("user", JSON.stringify(user));
 }
@@ -21,7 +17,27 @@ function clearUser() {
   sessionStorage.removeItem("user");
 }
 
-// POSTs JSON and returns the parsed response (or null if the body is empty).
+// Sends the visitor to the login page when nobody is logged in.
+// The pageshow check also covers the browser's back button after logout.
+function requireLogin() {
+  const check = () => {
+    if (!getUser()) location.href = "login.html";
+  };
+  check();
+  window.addEventListener("pageshow", check);
+}
+
+async function logout() {
+  try {
+    await postJson(SERVICES.user + "/logout");
+  } catch (e) {
+    // the client forgets the user either way
+  }
+  clearUser();
+  location.href = "login.html";
+}
+
+// Returns the parsed JSON response, or null if the body is empty.
 // Throws an Error with the service's message when the response is not OK.
 async function postJson(url, body) {
   const response = await fetch(url, {

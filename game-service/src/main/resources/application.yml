@@ -1,0 +1,22 @@
+server:
+  port: 8082
+
+spring:
+  application:
+    name: game-service
+  datasource:
+    url: ${GAMES_DB_URL:jdbc:postgresql://localhost:5434/games}
+    username: ${GAMES_DB_USER:games}
+    password: ${GAMES_DB_PASSWORD:games}
+  jpa:
+    hibernate:
+      ddl-auto: update
+    defer-datasource-initialization: true   # run data.sql after Hibernate creates the tables
+    open-in-view: false
+  sql:
+    init:
+      mode: always
+
+app:
+  cors:
+    allowed-origin: ${CLIENT_ORIGIN:http://localhost:3000}
