@@ -1,0 +1,17 @@
+server:
+  port: 8083
+  error:
+    include-message: always
+
+spring:
+  application:
+    name: payment-service
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    producer:
+      properties:
+        "[max.block.ms]": 5000   # fail fast when Kafka is down instead of waiting a minute
+
+app:
+  cors:
+    allowed-origin: ${CLIENT_ORIGIN:http://localhost:3000}
