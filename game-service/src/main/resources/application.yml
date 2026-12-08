@@ -1,5 +1,7 @@
 server:
   port: 8082
+  error:
+    include-message: always
 
 spring:
   application:
@@ -16,6 +18,11 @@ spring:
   sql:
     init:
       mode: always
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    consumer:
+      group-id: gameService
+      auto-offset-reset: earliest   # a new group reads the topic from the start, so earlier purchases are not missed
 
 app:
   cors:

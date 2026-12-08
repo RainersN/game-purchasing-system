@@ -23,9 +23,6 @@ public class PaymentService {
     }
 
     public PaymentCompletedEvent pay(Long userId, Long gameId, boolean simulateFailure) {
-        if (userId == null || gameId == null) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "userId and gameId are required");
-        }
         if (simulateFailure) {
             log.info("Payment failed for userId {} and gameId {}, no event published", userId, gameId);
             throw new ResponseStatusException(HttpStatus.PAYMENT_REQUIRED, "Payment failed");

@@ -1,6 +1,7 @@
 package com.example.paymentservice.event;
 
 import com.example.paymentservice.config.KafkaTopicConfig;
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -8,7 +9,9 @@ import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.kafka.support.SendResult;
 import org.springframework.stereotype.Component;
 
+import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 
 @Component
 public class PaymentEventPublisher {
@@ -35,10 +38,10 @@ public class PaymentEventPublisher {
                     result.getRecordMetadata().partition(),
                     result.getRecordMetadata().offset(),
                     json);
-        } catch (Exception e) {
-            if (e instanceof InterruptedException) {
-                Thread.currentThread().interrupt();
-            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();   // keep the interrupt flag for whoever is above us
+            throw new IllegalStateException("Interrupted while sending PaymentCompleted event", e);
+        } catch (JsonProcessingException | ExecutionException | TimeoutException e) {
             throw new IllegalStateException("Could not send PaymentCompleted event", e);
         }
     }

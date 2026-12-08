@@ -15,6 +15,7 @@ function openDialog(game) {
   dialog.showModal();
 }
 
+// Cancelling is sent as a failed payment (simulateFailure), as described in DESIGN.md.
 async function sendPayment(simulateFailure) {
   try {
     await postJson(SERVICES.payment + "/purchases", {
@@ -22,7 +23,7 @@ async function sendPayment(simulateFailure) {
       gameId: selectedGame.id,
       simulateFailure: simulateFailure,
     });
-    showMessage("Payment successful: " + selectedGame.title, false);
+    showMessage("Payment successful: " + selectedGame.title + ". It will show up in My games in a moment.", false);
   } catch (error) {
     showMessage(error.message, true);
   }
