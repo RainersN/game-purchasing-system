@@ -11,6 +11,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.web.server.ResponseStatusException;
@@ -85,6 +86,13 @@ class OwnershipServiceTest {
         when(ownedGameRepository.save(any(OwnedGame.class))).thenThrow(new DataIntegrityViolationException("duplicate"));
 
         assertDoesNotThrow(() -> ownershipService.addOwnedGame(event));
+    }
+
+    @Test
+    void letsDatabaseErrorsThroughSoTheListenerCanRetryThem() {
+        when(gameRepository.findById(35L)).thenThrow(new DataAccessResourceFailureException("db down"));
+
+        assertThrows(DataAccessResourceFailureException.class, () -> ownershipService.addOwnedGame(event));
     }
 
     // getOwnedGames
