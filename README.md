@@ -123,4 +123,3 @@ Errors from all three services use Spring Boot's standard JSON body, and the cli
 ## To do
 
 - Update `DESIGN.md` for what was added since.
-- Dockerfiles for the three services and adding them to `docker-compose.yml`.
