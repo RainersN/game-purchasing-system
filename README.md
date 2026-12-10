@@ -20,18 +20,36 @@ The services never call each other. Kafka is the only link between payment-servi
 | `user-service/` | Signup, login, logout (database `users`) | 8081 |
 | `game-service/` | Games, owned games, download, Kafka consumer (database `games`) | 8082 |
 | `payment-service/` | Purchases, produces Kafka events (no database) | 8083 |
-| `docker-compose.yml` | Kafka (9092), users-db (5433), game-db (5434) | |
+| `docker-compose.yml` | Kafka (9092), users-db (5433), game-db (5434) and the three services | |
 | `docs/` | Design document and architecture diagram | |
 
 Each service is its own Maven project (Spring Boot 3.5, Java 17+) and runs on its own.
 
 ## How to run
 
-You need Java 17+, Maven (or IntelliJ), Docker, and Python (or Node) for the client.
+You need Docker, and Python (or Node) for the client. Java 17+ and Maven (or IntelliJ) are only needed if you run the services outside Docker.
 
-1. Start Kafka and the databases from the project root:
+### 1. Running everything with Docker:
+
+1. From the project root, build and start Kafka, both databases and the three services:
    ```
-   docker compose up -d
+   docker compose up --build -d
+   ```
+   The first build downloads all the Maven dependencies and can take a while. Later builds are much faster.
+2. Serve the client on port 3000 (the services only accept requests from this origin):
+   ```
+   cd client
+   python -m http.server 3000
+   ```
+3. Open http://localhost:3000/login.html, sign up, log in, press "Buy" on a game and confirm. After a moment the game appears under "My games", where you can download it.
+
+Service logs: `docker compose logs -f game-service` (or `user-service`, `payment-service`). After changing a service's code, rebuild it with `docker compose up --build -d <service>`.
+
+### 2. Running services separately and the rest of the infrastructure with Docker:
+
+1. Start only Kafka and the databases:
+   ```
+   docker compose up -d kafka users-db game-db
    ```
 2. Start the three services. In IntelliJ, add each `pom.xml` as a Maven project (right-click it, "Add as Maven Project") and run `UserServiceApplication`, `GameServiceApplication` and `PaymentServiceApplication`. Or from a terminal, one per window:
    ```
@@ -39,18 +57,17 @@ You need Java 17+, Maven (or IntelliJ), Docker, and Python (or Node) for the cli
    cd game-service && mvn spring-boot:run
    cd payment-service && mvn spring-boot:run
    ```
-3. Serve the client on port 3000 (the services only accept requests from this origin):
-   ```
-   cd client
-   python -m http.server 3000
-   ```
-4. Open http://localhost:3000/login.html, sign up, log in, press "Buy" on a game and confirm. After a moment the game appears under "My games", where you can download it.
+3. Serve the client and open the page as in option 1 (steps 2 and 3).
+
+Don't run a service in Docker and in IntelliJ at the same time, because the ports clash.
 
 To stop everything: `docker compose down` (add `-v` to also delete the database data).
 
 ### Configuration
 
 The defaults match `docker-compose.yml`, so nothing needs to be set for a local run. Each setting can be overridden with an environment variable.
+
+In Docker, `docker-compose.yml` sets the database URLs and `KAFKA_BOOTSTRAP_SERVERS` (`kafka:9093`) for the containers.
 
 | Variable | Used by | Default |
 |---|---|---|
@@ -70,6 +87,67 @@ docker exec -it kafka /opt/kafka/bin/kafka-console-consumer.sh --bootstrap-serve
 ```
 
 If the page still shows old behavior after a code change, hard reload it (Ctrl+Shift+R).
+
+## How to test
+
+### Unit tests
+
+Each service has its own unit tests (no database or Kafka needed). Run them per service:
+
+```
+cd user-service && mvn test
+cd game-service && mvn test
+cd payment-service && mvn test
+```
+
+### Manual tests
+
+Start everything as described in "How to run" first. Open http://localhost:3000/login.html. To follow the events, keep the game-service log open (`docker compose logs -f game-service`) and, if you want to see the topic, run:
+
+```
+docker exec -it kafka /opt/kafka/bin/kafka-console-consumer.sh --bootstrap-server localhost:9092 --topic gamePurchases --from-beginning --property print.key=true
+```
+
+#### Happy path
+
+| Step | Expected |
+|---|---|
+| Sign up with a new username (3-30 characters) and a password of at least 6 characters, then log in | You land on the games page and see 9 game cards, each with a "Buy" button |
+| Press "Buy" on a game and confirm in the pop-up | A success message appears and the button changes to a disabled "Owned" |
+| Look at the payment-service log and the topic | The `PaymentCompleted` event is shown with a partition and offset |
+| Look at the game-service log | "User ... now owns game ..." |
+| Open "My games" | The game is listed with a download link |
+| Press the download link | A small text file is downloaded |
+| Reload the games page | The bought game still shows "Owned", the others show "Buy" |
+| Log out | You return to the login page. Opening `games.html` again redirects to the login page |
+
+#### Failure paths
+
+| What to do | Expected |
+|---|---|
+| Sign up with a username that already exists | "Username is already taken" (HTTP 409) |
+| Sign up with a username shorter than 3 characters or a password shorter than 6 | A validation message (HTTP 400), no user is created |
+| Log in with a wrong password | "Invalid username or password" (HTTP 401) |
+| Press "Buy", then "Cancel" in the pop-up | "Payment failed" (HTTP 402). The button stays "Buy", no event appears on the topic and nothing is stored |
+| Open `http://localhost:8082/download?userId=<your id>&gameId=<a game you do not own>` in the browser | HTTP 403 "You do not own this game" |
+| Open `games.html` without logging in | You are redirected to the login page |
+| Stop Kafka (`docker stop kafka`), press "Buy" and confirm | An error message (HTTP 503), the button stays "Buy" and nothing is stored. After `docker start kafka` the purchase works again |
+| Stop game-service (`docker stop game-service`, or stop it in IntelliJ), buy a game, then start it again | The purchase shows success, but the game is not under "My games" yet. After game-service starts it reads the waiting event from Kafka and the game appears |
+| Stop the games database (`docker stop game-db`) and buy a game | The game-service log shows the event failing 3 times, one second apart, and then being skipped. The game never appears. Start the database again with `docker start game-db` |
+
+#### Events sent by hand
+
+These check how game-service reacts to events that the normal flow does not produce. Start a producer, paste one line, press Enter, then stop it with Ctrl+C:
+
+```
+docker exec -it kafka /opt/kafka/bin/kafka-console-producer.sh --bootstrap-server localhost:9092 --topic gamePurchases
+```
+
+| Line to paste | Expected in the game-service log |
+|---|---|
+| `{"purchaseId":"manual-1","userId":1,"gameId":1,"timestamp":1795525360}` (use a real userId), pasted twice | The first one adds the game. The second logs "already owns game ..., ignoring purchase" and nothing changes |
+| `{"purchaseId":"manual-2","userId":1,"gameId":9999,"timestamp":1795525360}` | Warning "game 9999 does not exist", event skipped |
+| `this is not json` | The message is logged as received, then skipped without retries |
 
 ## API
 
@@ -119,7 +197,3 @@ Errors from all three services use Spring Boot's standard JSON body, and the cli
 - **game-service down during a payment:** the event stays in Kafka. The consumer group is `gameService` with `auto-offset-reset: earliest`, so the purchase is processed when the service starts again and the game then appears in "My games".
 - **Simulated payment:** in the client, confirming the pop-up sends a normal payment and cancelling it sends the payment with `simulateFailure: true`.
 - **No real security:** the client sends the `userId` with every request and the services trust it. See "Assumptions and simplifications" in DESIGN.md.
-
-## To do
-
-- Update `DESIGN.md` for what was added since.
