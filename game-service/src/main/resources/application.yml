@@ -25,5 +25,7 @@ spring:
       auto-offset-reset: earliest   # a new group reads the topic from the start, so earlier purchases are not missed
 
 app:
+  kafka:
+    topic: ${KAFKA_TOPIC:gamePurchases}
   cors:
     allowed-origin: ${CLIENT_ORIGIN:http://localhost:3000}

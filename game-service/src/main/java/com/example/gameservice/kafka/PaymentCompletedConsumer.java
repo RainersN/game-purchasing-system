@@ -22,7 +22,7 @@ public class PaymentCompletedConsumer {
         this.objectMapper = objectMapper;
     }
 
-    @KafkaListener(topics = "gamePurchases")
+    @KafkaListener(topics = "${app.kafka.topic}")
     public void onMessage(String message) {
         PaymentCompletedEvent event;
         try {

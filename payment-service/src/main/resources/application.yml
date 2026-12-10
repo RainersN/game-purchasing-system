@@ -13,5 +13,7 @@ spring:
         "[max.block.ms]": 5000   # fail fast when Kafka is down instead of waiting a minute
 
 app:
+  kafka:
+    topic: ${KAFKA_TOPIC:gamePurchases}
   cors:
     allowed-origin: ${CLIENT_ORIGIN:http://localhost:3000}

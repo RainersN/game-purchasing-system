@@ -31,6 +31,8 @@ class PaymentEventPublisherTest {
     @Mock
     private KafkaTemplate<String, String> kafkaTemplate;
 
+    private static final String TOPIC = "gamePurchases";
+
     private final ObjectMapper objectMapper = new ObjectMapper();
     private final PaymentCompletedEvent event = new PaymentCompletedEvent("purchase-1", 12L, 35L, 1795525360L);
 
@@ -38,19 +40,19 @@ class PaymentEventPublisherTest {
 
     @BeforeEach
     void setUp() {
-        publisher = new PaymentEventPublisher(kafkaTemplate, objectMapper);
+        publisher = new PaymentEventPublisher(kafkaTemplate, objectMapper, TOPIC);
     }
 
     @Test
     void sendsTheEventAsJsonToTheTopicKeyedByUserId() throws Exception {
         SendResult<String, String> result = new SendResult<>(null, mock(RecordMetadata.class));
         CompletableFuture<SendResult<String, String>> sent = CompletableFuture.completedFuture(result);
-        when(kafkaTemplate.send(eq("gamePurchases"), eq("12"), anyString())).thenReturn(sent);
+        when(kafkaTemplate.send(eq(TOPIC), eq("12"), anyString())).thenReturn(sent);
 
         publisher.publish(event);
 
         ArgumentCaptor<String> json = ArgumentCaptor.forClass(String.class);
-        verify(kafkaTemplate).send(eq("gamePurchases"), eq("12"), json.capture());
+        verify(kafkaTemplate).send(eq(TOPIC), eq("12"), json.capture());
         JsonNode message = objectMapper.readTree(json.getValue());
         assertEquals("purchase-1", message.get("purchaseId").asText());
         assertEquals(12L, message.get("userId").asLong());
@@ -62,7 +64,7 @@ class PaymentEventPublisherTest {
     void throwsWhenKafkaReportsAnError() {
         CompletableFuture<SendResult<String, String>> failed = new CompletableFuture<>();
         failed.completeExceptionally(new RuntimeException("broker down"));
-        when(kafkaTemplate.send(eq("gamePurchases"), eq("12"), anyString())).thenReturn(failed);
+        when(kafkaTemplate.send(eq(TOPIC), eq("12"), anyString())).thenReturn(failed);
 
         IllegalStateException e = assertThrows(IllegalStateException.class, () -> publisher.publish(event));
 
@@ -72,7 +74,7 @@ class PaymentEventPublisherTest {
     @Test
     void keepsTheInterruptFlagWhenInterruptedWhileWaiting() {
         CompletableFuture<SendResult<String, String>> neverCompletes = new CompletableFuture<>();
-        when(kafkaTemplate.send(eq("gamePurchases"), eq("12"), anyString())).thenReturn(neverCompletes);
+        when(kafkaTemplate.send(eq(TOPIC), eq("12"), anyString())).thenReturn(neverCompletes);
 
         Thread.currentThread().interrupt();
         try {

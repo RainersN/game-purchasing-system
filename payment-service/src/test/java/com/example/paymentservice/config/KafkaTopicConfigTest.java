@@ -9,7 +9,7 @@ class KafkaTopicConfigTest {
 
     @Test
     void createsTheGamePurchasesTopicWithOnePartition() {
-        NewTopic topic = new KafkaTopicConfig().gamePurchasesTopic();
+        NewTopic topic = new KafkaTopicConfig().gamePurchasesTopic("gamePurchases");
 
         assertEquals("gamePurchases", topic.name());
         assertEquals(1, topic.numPartitions());
