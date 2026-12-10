@@ -123,6 +123,5 @@ Errors from all three services use Spring Boot's standard JSON body, and the cli
 ## To do
 
 - Update `DESIGN.md` for what was added since.
-- Disable "Buy" for games the user already owns.
 - Failed events in game-service: if the database is down while an event is processed, the listener retries a few times and then skips the event.
 - Dockerfiles for the three services and adding them to `docker-compose.yml`.
