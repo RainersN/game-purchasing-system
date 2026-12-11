@@ -44,4 +44,20 @@ public class OwnedGame {
         this.purchaseId = purchaseId;
         this.purchasedAt = purchasedAt;
     }
+
+    public Long getUserId() {
+        return userId;
+    }
+
+    public Game getGame() {
+        return game;
+    }
+
+    public String getPurchaseId() {
+        return purchaseId;
+    }
+
+    public Instant getPurchasedAt() {
+        return purchasedAt;
+    }
 }

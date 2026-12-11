@@ -13,7 +13,6 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.dao.DataIntegrityViolationException;
-import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Instant;
@@ -56,10 +55,10 @@ class OwnershipServiceTest {
 
         ArgumentCaptor<OwnedGame> saved = ArgumentCaptor.forClass(OwnedGame.class);
         verify(ownedGameRepository).save(saved.capture());
-        assertEquals(12L, ReflectionTestUtils.getField(saved.getValue(), "userId"));
-        assertSame(game, ReflectionTestUtils.getField(saved.getValue(), "game"));
-        assertEquals("purchase-1", ReflectionTestUtils.getField(saved.getValue(), "purchaseId"));
-        assertEquals(Instant.ofEpochSecond(1795525360L), ReflectionTestUtils.getField(saved.getValue(), "purchasedAt"));
+        assertEquals(12L, saved.getValue().getUserId());
+        assertSame(game, saved.getValue().getGame());
+        assertEquals("purchase-1", saved.getValue().getPurchaseId());
+        assertEquals(Instant.ofEpochSecond(1795525360L), saved.getValue().getPurchasedAt());
     }
 
     @Test
