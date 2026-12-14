@@ -1,9 +1,11 @@
 package com.example.userservice.controller;
 
-import com.example.userservice.dto.CredentialsRequest;
+import com.example.userservice.dto.LoginRequest;
+import com.example.userservice.dto.SignupRequest;
 import com.example.userservice.dto.UserResponse;
 import com.example.userservice.model.User;
 import com.example.userservice.service.UserService;
+import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -20,13 +22,13 @@ public class AuthController {
     }
 
     @PostMapping("/signup")
-    public ResponseEntity<UserResponse> signup(@RequestBody CredentialsRequest request) {
+    public ResponseEntity<UserResponse> signup(@Valid @RequestBody SignupRequest request) {
         User user = userService.signup(request.username(), request.password());
         return ResponseEntity.status(HttpStatus.CREATED).body(toResponse(user));
     }
 
     @PostMapping("/login")
-    public UserResponse login(@RequestBody CredentialsRequest request) {
+    public UserResponse login(@Valid @RequestBody LoginRequest request) {
         return toResponse(userService.login(request.username(), request.password()));
     }
 
