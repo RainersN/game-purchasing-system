@@ -86,6 +86,12 @@ After confirming a payment, the payment-service log shows the event with its par
 docker exec -it kafka /opt/kafka/bin/kafka-console-consumer.sh --bootstrap-server localhost:9092 --topic gamePurchases --from-beginning --property print.key=true
 ```
 
+Events that game-service could not process (for example, because its database was down) end up in the dead-letter topic after the retries:
+
+```
+docker exec -it kafka /opt/kafka/bin/kafka-console-consumer.sh --bootstrap-server localhost:9092 --topic gamePurchases.DLT --from-beginning
+```
+
 If the page still shows old behavior after a code change, hard reload it (Ctrl+Shift+R).
 
 ## How to test
@@ -133,7 +139,7 @@ docker exec -it kafka /opt/kafka/bin/kafka-console-consumer.sh --bootstrap-serve
 | Open `games.html` without logging in | You are redirected to the login page |
 | Stop Kafka (`docker stop kafka`), press "Buy" and confirm | An error message (HTTP 503), the button stays "Buy" and nothing is stored. After `docker start kafka` the purchase works again |
 | Stop game-service (`docker stop game-service`, or stop it in IntelliJ), buy a game, then start it again | The purchase shows success, but the game is not under "My games" yet. After game-service starts it reads the waiting event from Kafka and the game appears |
-| Stop the games database (`docker stop game-db`) and buy a game | The game-service log shows the event failing 3 times, one second apart, and then being skipped. The game never appears. Start the database again with `docker start game-db` |
+| Stop the games database (`docker stop game-db`) and buy a game | The game-service log shows the event failing 3 times, one second apart, then being sent to `gamePurchases.DLT`. The game does not appear. Start the database again with `docker start game-db`, then read the event from the dead-letter topic with the command below. |
 
 #### Events sent by hand
 
@@ -197,3 +203,4 @@ Errors from all three services use Spring Boot's standard JSON body, and the cli
 - **game-service down during a payment:** the event stays in Kafka. The consumer group is `gameService` with `auto-offset-reset: earliest`, so the purchase is processed when the service starts again and the game then appears in "My games".
 - **Simulated payment:** in the client, confirming the pop-up sends a normal payment and cancelling it sends the payment with `simulateFailure: true`.
 - **No real security:** the client sends the `userId` with every request and the services trust it. See "Assumptions and simplifications" in DESIGN.md.
+- **Failed events**: if game-service cannot process an event (for example, the database is down), it retries 3 times, one second apart, then sends the event to gamePurchases.DLT. Replaying from that topic is manual.

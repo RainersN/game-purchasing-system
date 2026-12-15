@@ -27,5 +27,6 @@ spring:
 app:
   kafka:
     topic: ${KAFKA_TOPIC:gamePurchases}
+    dead-letter-topic: ${app.kafka.topic}.DLT
   cors:
     allowed-origin: ${CLIENT_ORIGIN:http://localhost:3000}

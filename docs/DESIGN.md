@@ -18,6 +18,7 @@ All services are separate Maven projects with their own Dockerfile. docker-compo
 ## Events
 
 - gamePurchases - produced by paymentService for every successful payment (event - PaymentCompleted) and consumed by gameService to unlock that game. The topic has one partition, the message key is the userId, and the consumer group is `gameService`.
+- gamePurchases.DLT - the dead-letter topic. gameService sends an event here when it still cannot process it after the retries, so the event is kept instead of lost.
 
 Fields:
 - purchaseId (string) - unique ID of the purchase
@@ -72,5 +73,5 @@ Example JSON:
 1. What triggers paymentService? - The client's POST /purchases request.
 2. What data is in the event? - Can gameService do its work using only the event? purchaseId, userId, gameId and timestamp. Yes, it only needs userId and gameId to add a row to `owned_games`.
 3. What happens if the same event arrives twice? - Could a user own the same game twice? No. `owned_games` has a unique constraint on (user_id, game_id) and on purchase_id, so the database rejects the second insert with an error. gameService does not check first: it inserts, catches that error, logs "already owned" and carries on.
-4. What happens if gameService is down when the payment completes? - Kafka keeps the event in the topic. When gameService restarts it continues from its last committed offset and processes it. Until then the user has paid (the client got a success response) but the game is not yet in their owned games. It appears once gameService is back. If gameService is running but its database is down, it retries the event 3 times, one second apart, then logs and skips it. That purchase is then lost, because nothing else stores it.
+4. What happens if gameService is down when the payment completes? - Kafka keeps the event in the topic. When gameService restarts it continues from its last committed offset and processes it. Until then the user has paid (the client got a success response) but the game is not yet in their owned games. It appears once gameService is back. If gameService is running but its database is down, it retries the event 3 times, one second apart, then sends it to the gamePurchases.DLT topic. The purchase is kept there, but the game does not appear for the user until the event is replayed from that topic by hand.
 5. Where is each purchase saved in a database? - As a row in `owned_games` in gameService's database. paymentService has no database, so failed payments and payment history are not saved.
