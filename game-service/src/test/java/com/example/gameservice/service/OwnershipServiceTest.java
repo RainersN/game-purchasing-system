@@ -1,6 +1,7 @@
 package com.example.gameservice.service;
 
 import com.example.gameservice.event.PaymentCompletedEvent;
+import com.example.gameservice.exception.UnprocessableEventException;
 import com.example.gameservice.model.Game;
 import com.example.gameservice.model.OwnedGame;
 import com.example.gameservice.repository.GameRepository;
@@ -62,19 +63,22 @@ class OwnershipServiceTest {
     }
 
     @Test
-    void skipsAPurchaseForAGameThatDoesNotExist() {
+    void rejectsAPurchaseForAGameThatDoesNotExist() {
         when(gameRepository.findById(35L)).thenReturn(Optional.empty());
 
-        ownershipService.addOwnedGame(event);
+        assertThrows(UnprocessableEventException.class, () -> ownershipService.addOwnedGame(event));
 
         verify(ownedGameRepository, never()).save(any(OwnedGame.class));
     }
 
     @Test
-    void skipsEventsWithMissingFields() {
-        ownershipService.addOwnedGame(new PaymentCompletedEvent(null, 12L, 35L, 1L));
-        ownershipService.addOwnedGame(new PaymentCompletedEvent("purchase-1", null, 35L, 1L));
-        ownershipService.addOwnedGame(new PaymentCompletedEvent("purchase-1", 12L, null, 1L));
+    void rejectsEventsWithMissingFields() {
+        assertThrows(UnprocessableEventException.class,
+                () -> ownershipService.addOwnedGame(new PaymentCompletedEvent(null, 12L, 35L, 1L)));
+        assertThrows(UnprocessableEventException.class,
+                () -> ownershipService.addOwnedGame(new PaymentCompletedEvent("purchase-1", null, 35L, 1L)));
+        assertThrows(UnprocessableEventException.class,
+                () -> ownershipService.addOwnedGame(new PaymentCompletedEvent("purchase-1", 12L, null, 1L)));
 
         verifyNoInteractions(gameRepository, ownedGameRepository);
     }

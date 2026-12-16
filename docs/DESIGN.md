@@ -18,7 +18,7 @@ All services are separate Maven projects with their own Dockerfile. docker-compo
 ## Events
 
 - gamePurchases - produced by paymentService for every successful payment (event - PaymentCompleted) and consumed by gameService to unlock that game. The topic has one partition, the message key is the userId, and the consumer group is `gameService`.
-- gamePurchases.DLT - the dead-letter topic. gameService sends an event here when it still cannot process it after the retries, so the event is kept instead of lost.
+- gamePurchases.DLT - the dead-letter topic. gameService sends an event here when it still cannot process it after the retries, or when it can never be processed (see Unprocessable events), so the event is kept instead of lost.
 
 Fields:
 - purchaseId (string) - unique ID of the purchase
@@ -60,11 +60,11 @@ Example JSON:
 - Simulated payment: There is no real payment provider. A payment succeeds by default and fails when the request contains simulateFailure=true, so the failure case can be tested. On failure the client gets an HTTP 402 with an error message, no event is published and nothing is stored.
 - Request validation: userService and paymentService validate request bodies (for example username and password length, and that userId and gameId are present). An invalid request gets an HTTP 400 with the usual error JSON (timestamp, status, error, message, path).
 - Errors: 401 for a wrong username or password, 409 for a username that is already taken, 402 for a failed payment, 503 if paymentService cannot reach Kafka (the payment is not completed, so the user can try again), 403 for downloading a game the user does not own, and 404 for a game that does not exist.
-- Invalid IDs: paymentService does not know which users and games exist, and services do not call each other, so a purchase for a non-existent game still produces a PaymentCompleted event. gameService cannot insert it (the gameId foreign key fails), so it logs a warning and skips the event. A non-existent userId cannot be detected by gameService, because it has no access to users. The row is inserted but is harmless, since nobody can log in as that user.
+- Invalid IDs: paymentService does not know which users and games exist, and services do not call each other, so a purchase for a non-existent game still produces a PaymentCompleted event. gameService cannot insert it (the gameId foreign key fails), so the event is sent to the dead-letter topic. A non-existent userId cannot be detected by gameService, because it has no access to users. The row is inserted but is harmless, since nobody can log in as that user.
 - Buying a game twice: The client disables "Buy" for games the user owns. This is only a convenience, the real protection is the unique constraint described in design question 3.
 - Download: GET /download (with userId and gameId) returns a small text file standing in for the game, only if `owned_games` has a row for that user and game. Otherwise, it returns HTTP 403.
 - Payment records: paymentService has no database on purpose. Only successful purchases are saved, as rows in `owned_games`.
-- Unreadable events: If a message on gamePurchases is not valid JSON, gameService logs it and skips it straight away, because retrying cannot fix it.
+- Unprocessable events: A message that is not valid JSON, an event with missing fields, and an event for a game that does not exist can never succeed, so gameService does not retry them. They go to gamePurchases.DLT straight away, where they can be inspected. Duplicate purchases are not errors and are simply ignored.
 - CORS: Every service only accepts browser requests from the client's origin (http://localhost:3000).
 - Testing: Each service has unit tests (JUnit 5 and Mockito). There are no integration tests.
 

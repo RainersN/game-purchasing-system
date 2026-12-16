@@ -1,5 +1,6 @@
 package com.example.gameservice.config;
 
+import com.example.gameservice.exception.UnprocessableEventException;
 import org.apache.kafka.clients.admin.NewTopic;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.apache.kafka.common.TopicPartition;
@@ -24,12 +25,15 @@ public class KafkaErrorConfig {
 
     // A failed event is retried 3 times, one second apart. If it still fails (for example because
     // the database is down), it is sent to the dead-letter topic instead of being dropped.
+    // An event that can never be processed is not retried and goes there straight away.
     @Bean
     public DefaultErrorHandler kafkaErrorHandler(KafkaTemplate<Object, Object> kafkaTemplate,
                                                  @Value("${app.kafka.dead-letter-topic}") String deadLetterTopic) {
         DeadLetterPublishingRecoverer recoverer =
                 new DeadLetterPublishingRecoverer(kafkaTemplate, deadLetterDestination(deadLetterTopic));
-        return new DefaultErrorHandler(recoverer, new FixedBackOff(1000L, 3L));
+        DefaultErrorHandler handler = new DefaultErrorHandler(recoverer, new FixedBackOff(1000L, 3L));
+        handler.addNotRetryableExceptions(UnprocessableEventException.class);
+        return handler;
     }
 
     // A negative partition lets Kafka pick the partition.

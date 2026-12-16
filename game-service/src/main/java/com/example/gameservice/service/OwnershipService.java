@@ -1,6 +1,7 @@
 package com.example.gameservice.service;
 
 import com.example.gameservice.event.PaymentCompletedEvent;
+import com.example.gameservice.exception.UnprocessableEventException;
 import com.example.gameservice.model.Game;
 import com.example.gameservice.model.OwnedGame;
 import com.example.gameservice.repository.GameRepository;
@@ -31,14 +32,13 @@ public class OwnershipService {
 
     public void addOwnedGame(PaymentCompletedEvent event) {
         if (event.purchaseId() == null || event.userId() == null || event.gameId() == null) {
-            log.warn("Skipping event with missing fields: {}", event);
-            return;
+            throw new UnprocessableEventException("Event with missing fields: " + event);
         }
 
         Optional<Game> game = gameRepository.findById(event.gameId());
         if (game.isEmpty()) {
-            log.warn("Skipping purchase {}: game {} does not exist", event.purchaseId(), event.gameId());
-            return;
+            throw new UnprocessableEventException(
+                    "Purchase " + event.purchaseId() + ": game " + event.gameId() + " does not exist");
         }
 
         try {
