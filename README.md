@@ -149,11 +149,12 @@ These check how game-service reacts to events that the normal flow does not prod
 docker exec -it kafka /opt/kafka/bin/kafka-console-producer.sh --bootstrap-server localhost:9092 --topic gamePurchases
 ```
 
-| Line to paste | Expected in the game-service log |
+| Line to paste | Expected |
 |---|---|
-| `{"purchaseId":"manual-1","userId":1,"gameId":1,"timestamp":1795525360}` (use a real userId), pasted twice | The first one adds the game. The second logs "already owns game ..., ignoring purchase" and nothing changes |
-| `{"purchaseId":"manual-2","userId":1,"gameId":9999,"timestamp":1795525360}` | Warning "game 9999 does not exist", event skipped |
-| `this is not json` | The message is logged as received, then skipped without retries |
+| `{"purchaseId":"manual-1","userId":1,"gameId":1,"timestamp":1795525360}` (using a real userId), pasted twice | First: the log shows "User ... now owns game ...". Second: the log shows "already owns game ..., ignoring purchase", and Hibernate also prints a duplicate-key ERROR (SQLState 23505). Nothing appears in `gamePurchases.DLT` |
+| `{"purchaseId":"manual-2","userId":1,"gameId":9999,"timestamp":1795525360}` | The log shows "Received PaymentCompleted" once and nothing after it. No retries. The line appears in `gamePurchases.DLT` |
+| `this is not json` | Nothing appears in the game-service log. The line appears in `gamePurchases.DLT` |
+| `{"purchaseId":"manual-3","userId":1,"gameId":1}` (no timestamp) | The log shows "Received PaymentCompleted" once and no "now owns" line. The line appears in `gamePurchases.DLT` |
 
 ## API
 
@@ -199,7 +200,7 @@ Errors from all three services use Spring Boot's standard JSON body, and the cli
 ## Behavior worth knowing
 
 - **Duplicate events:** `owned_games` has a unique constraint on `(user_id, game_id)`. game-service inserts, catches the constraint error, logs "already owned" and carries on, so a user never owns a game twice.
-- **Unknown game:** payment-service doesn't know which games exist, so a purchase for a missing `gameId` still produces an event. game-service logs a warning and skips it. Unreadable messages and events with missing fields are skipped the same way.
+- **Unprocessable events:** a message that isn't valid JSON, an event with a missing field (`purchaseId`, `userId`, `gameId` or `timestamp`) and an event for a game that doesn't exist can never succeed. game-service doesn't retry them and sends them straight to `gamePurchases.DLT`. Nothing is logged at ERROR for this, so check the dead-letter topic to see them.
 - **game-service down during a payment:** the event stays in Kafka. The consumer group is `gameService` with `auto-offset-reset: earliest`, so the purchase is processed when the service starts again and the game then appears in "My games".
 - **Simulated payment:** in the client, confirming the pop-up sends a normal payment and cancelling it sends the payment with `simulateFailure: true`.
 - **No real security:** the client sends the `userId` with every request and the services trust it. See "Assumptions and simplifications" in DESIGN.md.
