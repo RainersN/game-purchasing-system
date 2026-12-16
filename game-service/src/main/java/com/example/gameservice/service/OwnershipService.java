@@ -31,7 +31,8 @@ public class OwnershipService {
     }
 
     public void addOwnedGame(PaymentCompletedEvent event) {
-        if (event.purchaseId() == null || event.userId() == null || event.gameId() == null) {
+        if (event.purchaseId() == null || event.userId() == null || event.gameId() == null
+                || event.timestamp() == null) {
             throw new UnprocessableEventException("Event with missing fields: " + event);
         }
 

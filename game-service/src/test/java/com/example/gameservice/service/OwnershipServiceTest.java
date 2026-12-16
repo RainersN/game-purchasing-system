@@ -79,6 +79,8 @@ class OwnershipServiceTest {
                 () -> ownershipService.addOwnedGame(new PaymentCompletedEvent("purchase-1", null, 35L, 1L)));
         assertThrows(UnprocessableEventException.class,
                 () -> ownershipService.addOwnedGame(new PaymentCompletedEvent("purchase-1", 12L, null, 1L)));
+        assertThrows(UnprocessableEventException.class,
+                () -> ownershipService.addOwnedGame(new PaymentCompletedEvent("purchase-1", 12L, 35L, null)));
 
         verifyNoInteractions(gameRepository, ownedGameRepository);
     }

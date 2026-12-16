@@ -40,6 +40,15 @@ class PaymentCompletedConsumerTest {
     }
 
     @Test
+    void leavesAMissingTimestampAsNullSoTheServiceCanReject() {
+        consumer.onMessage("""
+                {"purchaseId": "purchase-1", "userId": 12, "gameId": 35}
+                """);
+
+        verify(ownershipService).addOwnedGame(new PaymentCompletedEvent("purchase-1", 12L, 35L, null));
+    }
+
+    @Test
     void doesNotSwallowProcessingErrorsSoTheErrorHandlerCanRetryThem() {
         doThrow(new DataAccessResourceFailureException("db down")).when(ownershipService).addOwnedGame(any(PaymentCompletedEvent.class));
 
