@@ -86,6 +86,14 @@ services:
     depends_on:
       - kafka
 
+  notification-service:
+    build: ./notification-service
+    container_name: notification-service
+    environment:
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9093
+    depends_on:
+      - kafka
+
 volumes:
   users-db-data:
   game-db-data:

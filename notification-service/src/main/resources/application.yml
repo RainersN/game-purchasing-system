@@ -1,0 +1,12 @@
+spring:
+  application:
+    name: notification-service
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    consumer:
+      group-id: notificationService   # its own group, so it gets every event regardless of gameService
+      auto-offset-reset: earliest
+
+app:
+  kafka:
+    topic: ${KAFKA_TOPIC:gamePurchases}
