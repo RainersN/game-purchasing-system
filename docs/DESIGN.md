@@ -39,7 +39,7 @@ Example JSON:
 
 ## Architecture diagram
 
-![Game purchasing system architecture diagram](GamePurchasingSystemDiagram_Fixed_v3.drawio.png)
+![Game purchasing system architecture diagram](GamePurchasingSystemDiagram_Fixed_v4.drawio.png)
 
 ## Main flow
 
