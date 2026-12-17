@@ -2,6 +2,7 @@ package com.example.paymentservice.event;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.apache.kafka.common.KafkaException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -44,7 +45,9 @@ public class PaymentEventPublisher {
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();   // keep the interrupt flag for whoever is above us
             throw new IllegalStateException("Interrupted while sending PaymentCompleted event", e);
-        } catch (JsonProcessingException | ExecutionException | TimeoutException e) {
+        } catch (JsonProcessingException | ExecutionException | TimeoutException | KafkaException
+                 | org.springframework.kafka.KafkaException e) {
+            // KafkaException is thrown straight from send() when Kafka cannot be reached before the first message
             throw new IllegalStateException("Could not send PaymentCompleted event", e);
         }
     }

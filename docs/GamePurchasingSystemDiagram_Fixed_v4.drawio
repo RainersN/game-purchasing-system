@@ -160,6 +160,18 @@
             <mxPoint x="528.85" y="530" as="targetPoint" />
           </mxGeometry>
         </mxCell>
+        <mxCell id="dlt-topic" parent="1" style="rounded=0;whiteSpace=wrap;html=1;" value="gamePurchases.DLT" vertex="1">
+          <mxGeometry height="30" width="120" x="40" y="270" as="geometry" />
+        </mxCell>
+        <mxCell id="dlt-broker-line" edge="1" parent="1" source="km5NXtHvLGWaCE6NObJd-5" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;defaultLabelBackgroundColor=page;labelPadding=0 4;endArrow=none;endFill=0;" target="dlt-topic">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="dlt-arrow" edge="1" parent="1" source="km5NXtHvLGWaCE6NObJd-3" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;defaultLabelBackgroundColor=page;labelPadding=0 4;" target="dlt-topic">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="dlt-label" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;fontSize=11;" value="failed events" vertex="1">
+          <mxGeometry height="30" width="55" x="40" y="305" as="geometry" />
+        </mxCell>
       </root>
     </mxGraphModel>
   </diagram>

@@ -1,6 +1,7 @@
 package com.example.gameservice.kafka;
 
 import com.example.gameservice.event.PaymentCompletedEvent;
+import com.example.gameservice.exception.UnprocessableEventException;
 import com.example.gameservice.service.OwnershipService;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -28,8 +29,7 @@ public class PaymentCompletedConsumer {
         try {
             event = objectMapper.readValue(message, PaymentCompletedEvent.class);
         } catch (JsonProcessingException e) {
-            log.error("Skipping unreadable message: {}", message, e);
-            return;
+            throw new UnprocessableEventException("Unreadable message: " + message, e);
         }
         log.info("Received PaymentCompleted: {}", message);
         ownershipService.addOwnedGame(event);

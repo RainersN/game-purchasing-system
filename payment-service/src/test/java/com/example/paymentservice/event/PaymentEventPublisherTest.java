@@ -3,6 +3,7 @@ package com.example.paymentservice.event;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.apache.kafka.clients.producer.RecordMetadata;
+import org.apache.kafka.common.KafkaException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -69,6 +70,25 @@ class PaymentEventPublisherTest {
         IllegalStateException e = assertThrows(IllegalStateException.class, () -> publisher.publish(event));
 
         assertInstanceOf(ExecutionException.class, e.getCause());
+    }
+
+    @Test
+    void throwsWhenSendFailsImmediatelyWithAKafkaException() {
+        when(kafkaTemplate.send(eq(TOPIC), eq("12"), anyString())).thenThrow(new KafkaException("Failed to construct kafka producer"));
+
+        IllegalStateException e = assertThrows(IllegalStateException.class, () -> publisher.publish(event));
+
+        assertInstanceOf(KafkaException.class, e.getCause());
+    }
+
+    @Test
+    void throwsWhenSendFailsImmediatelyWithASpringKafkaException() {
+        when(kafkaTemplate.send(eq(TOPIC), eq("12"), anyString()))
+                .thenThrow(new org.springframework.kafka.KafkaException("Send failed"));
+
+        IllegalStateException e = assertThrows(IllegalStateException.class, () -> publisher.publish(event));
+
+        assertInstanceOf(org.springframework.kafka.KafkaException.class, e.getCause());
     }
 
     @Test

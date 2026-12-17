@@ -1,6 +1,7 @@
 package com.example.gameservice.kafka;
 
 import com.example.gameservice.event.PaymentCompletedEvent;
+import com.example.gameservice.exception.UnprocessableEventException;
 import com.example.gameservice.service.OwnershipService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
@@ -39,6 +40,15 @@ class PaymentCompletedConsumerTest {
     }
 
     @Test
+    void leavesAMissingTimestampAsNullSoTheServiceCanReject() {
+        consumer.onMessage("""
+                {"purchaseId": "purchase-1", "userId": 12, "gameId": 35}
+                """);
+
+        verify(ownershipService).addOwnedGame(new PaymentCompletedEvent("purchase-1", 12L, 35L, null));
+    }
+
+    @Test
     void doesNotSwallowProcessingErrorsSoTheErrorHandlerCanRetryThem() {
         doThrow(new DataAccessResourceFailureException("db down")).when(ownershipService).addOwnedGame(any(PaymentCompletedEvent.class));
 
@@ -48,24 +58,25 @@ class PaymentCompletedConsumerTest {
     }
 
     @Test
-    void skipsAMessageThatIsNotJson() {
-        consumer.onMessage("this is not json");
+    void rejectsAMessageThatIsNotJson() {
+        assertThrows(UnprocessableEventException.class, () -> consumer.onMessage("this is not json"));
 
         verifyNoInteractions(ownershipService);
     }
 
     @Test
-    void skipsATruncatedMessage() {
-        consumer.onMessage("{\"purchaseId\": \"purchase-1\", \"userId\": ");
+    void rejectsATruncatedMessage() {
+        assertThrows(UnprocessableEventException.class,
+                () -> consumer.onMessage("{\"purchaseId\": \"purchase-1\", \"userId\": "));
 
         verifyNoInteractions(ownershipService);
     }
 
     @Test
-    void skipsAMessageWithTheWrongFieldTypes() {
-        consumer.onMessage("""
+    void rejectsAMessageWithTheWrongFieldTypes() {
+        assertThrows(UnprocessableEventException.class, () -> consumer.onMessage("""
                 {"purchaseId": "purchase-1", "userId": "abc", "gameId": 35, "timestamp": 1795525360}
-                """);
+                """));
 
         verifyNoInteractions(ownershipService);
     }
