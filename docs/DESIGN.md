@@ -9,15 +9,16 @@ A large portion of video games that are produced need to be paid for. This syste
 1. userService (port 8081) - Handles user registration, login, logout and user data storage (POST /signup, POST /login, POST /logout). Passwords are stored as BCrypt hashes.
 2. gameService (port 8082) - Handles actions related to viewing games, downloading owned games and making sure users can only access owned games (GET /games, GET /ownedgames?userId=, GET /download?userId=&gameId=). It also consumes the PaymentCompleted events.
 3. paymentService (port 8083) - Handles users purchasing games (POST /purchases). If successful produces a new event with Apache Kafka.
-4. client (port 3000) - Static HTML/JS pages: login and signup, a games page with a "Buy" button per game and a payment pop-up, and a "My games" page with download links. It is not a service and has no logic of its own beyond calling the three services.
+4. notificationService (no HTTP port) - Consumes the PaymentCompleted events and logs "Email sent" for each one. There is no real email, so this only stands in for sending a confirmation.
+5. client (port 3000) - Static HTML/JS pages: login and signup, a games page with a "Buy" button per game and a payment pop-up, and a "My games" page with download links. It is not a service and has no logic of its own beyond calling the three services with an API.
 
-Each service has its own database: userService has `users`, gameService has one database with the tables `games` and `owned_games`, and paymentService has none.
+Each service has its own database: userService has `users`, gameService has one database with the tables `games` and `owned_games`, and paymentService and notificationService have none.
 
-All services are separate Maven projects with their own Dockerfile. docker-compose.yml starts Kafka, both databases and the three services. The services can also be run from the IDE instead.
+All services are separate Maven projects with their own Dockerfile. docker-compose.yml starts Kafka, both databases and the four services. The services can also be run from the IDE instead.
 
 ## Events
 
-- gamePurchases - produced by paymentService for every successful payment (event - PaymentCompleted) and consumed by gameService to unlock that game. The topic has one partition, the message key is the userId, and the consumer group is `gameService`.
+- gamePurchases - produced by paymentService for every successful payment (event - PaymentCompleted) and consumed by gameService to unlock that game and by notificationService to log that an email was sent. The topic has one partition and the message key is the userId. Each consumer has its own consumer group (`gameService` and `notificationService`), so each of them receives every event.
 - gamePurchases.DLT - the dead-letter topic. gameService sends an event here when it still cannot process it after the retries, or when it can never be processed (see Unprocessable events), so the event is kept instead of lost.
 
 Fields:
@@ -39,7 +40,7 @@ Example JSON:
 
 ## Architecture diagram
 
-![Game purchasing system architecture diagram](GamePurchasingSystemDiagram_Fixed_v4.drawio.png)
+![Game purchasing system architecture diagram](GamePurchasingSystemDiagram_Fixed_v5.drawio.png)
 
 ## Main flow
 
@@ -49,7 +50,7 @@ Example JSON:
 4. The user clicks "Buy" on the games page and confirms in the pop-up, and the client sends POST /purchases with userId and gameId to paymentService. Cancelling the pop-up sends the same request with simulateFailure set to true
 5. paymentService processes the simulated payment. If it fails, the client receives an HTTP 402 error message and no event is published
 6. Payment is successful and paymentService produces a PaymentCompleted event
-7. gameService consumes the event and the game is now owned by the user
+7. gameService consumes the event and the game is now owned by the user. notificationService also consumes it and logs "Email sent"
 8. User downloads the game from their "My games" section (GET /ownedgames, then GET /download)
 9. User logs out (POST /logout)
 
@@ -66,6 +67,7 @@ Example JSON:
 - Payment records: paymentService has no database on purpose. Only successful purchases are saved, as rows in `owned_games`.
 - Unprocessable events: A message that is not valid JSON, an event with missing fields, and an event for a game that does not exist can never succeed, so gameService does not retry them. They go to gamePurchases.DLT straight away, where they can be inspected. Duplicate purchases are not errors and are simply ignored.
 - CORS: Every service only accepts browser requests from the client's origin (http://localhost:3000).
+- Notifications: notificationService does not send real email, it logs a line. The event has no email address and services do not call each other, so the line names the userId. It does not use a database. A message it cannot read is logged and skipped, without a dead-letter topic, because nothing depends on it.
 - Testing: Each service has unit tests (JUnit 5 and Mockito). There are no integration tests.
 
 ## Design questions
@@ -75,3 +77,4 @@ Example JSON:
 3. What happens if the same event arrives twice? - Could a user own the same game twice? No. `owned_games` has a unique constraint on (user_id, game_id) and on purchase_id, so the database rejects the second insert with an error. gameService does not check first: it inserts, catches that error, logs "already owned" and carries on.
 4. What happens if gameService is down when the payment completes? - Kafka keeps the event in the topic. When gameService restarts it continues from its last committed offset and processes it. Until then the user has paid (the client got a success response) but the game is not yet in their owned games. It appears once gameService is back. If gameService is running but its database is down, it retries the event 3 times, one second apart, then sends it to the gamePurchases.DLT topic. The purchase is kept there, but the game does not appear for the user until the event is replayed from that topic by hand.
 5. Where is each purchase saved in a database? - As a row in `owned_games` in gameService's database. paymentService has no database, so failed payments and payment history are not saved.
+6. What happens when two services consume the same event? - Each service has its own consumer group, and Kafka keeps a separate offset per group. Both receive every event, and one being slow or down does not affect the other. If notificationService is down, the events wait in the topic and its "Email sent" lines appear when it starts again, so confirmations can be late. After a restart it can log an event twice, because Kafka delivers at least once.
