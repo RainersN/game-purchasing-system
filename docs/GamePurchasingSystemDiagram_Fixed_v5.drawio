@@ -172,6 +172,20 @@
         <mxCell id="dlt-label" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;fontSize=11;" value="failed events" vertex="1">
           <mxGeometry height="30" width="55" x="40" y="305" as="geometry" />
         </mxCell>
+        <mxCell id="notif-service" parent="1" style="rounded=0;whiteSpace=wrap;html=1;" value="notificationService" vertex="1">
+          <mxGeometry height="40" width="120" x="560" y="200" as="geometry" />
+        </mxCell>
+        <mxCell id="notif-arrow" edge="1" parent="1" source="km5NXtHvLGWaCE6NObJd-6" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.75;exitY=0;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;defaultLabelBackgroundColor=page;labelPadding=0 4;" target="notif-service">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="395" y="255" />
+              <mxPoint x="620" y="255" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="notif-label" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="PaymentCompleted" vertex="1">
+          <mxGeometry height="26" width="110" x="430" y="226" as="geometry" />
+        </mxCell>
       </root>
     </mxGraphModel>
   </diagram>
